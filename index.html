@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Carrera del Reciclaje ♻️</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Comic Sans MS", cursive;
+      text-align: center;
+      background: #87ceeb;
+    }
+    #inicio, #juego, #final {
+      display: none;
+      padding: 20px;
+    }
+    #inicio.active, #juego.active, #final.active {
+      display: block;
+    }
+    #pista {
+      width: 100%;
+      height: 400px;
+      background: linear-gradient(to bottom, #ccc 0%, #777 100%);
+      position: relative;
+      overflow: hidden;
+      margin: auto;
+      border: 5px solid #333;
+    }
+    .avatar {
+      width: 80px;
+      height: 80px;
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-size: contain;
+      background-repeat: no-repeat;
+    }
+    .objeto {
+      width: 50px;
+      height: 50px;
+      position: absolute;
+      top: 0;
+      background-size: contain;
+      background-repeat: no-repeat;
+    }
+    #tiempo, #puntos {
+      font-size: 20px;
+      margin: 10px;
+      font-weight: bold;
+    }
+    #tablaResultados {
+      margin: auto;
+      border-collapse: collapse;
+      width: 80%;
+    }
+    #tablaResultados th, #tablaResultados td {
+      border: 1px solid #333;
+      padding: 6px;
+    }
+    #tablaResultados th {
+      background: #4caf50;
+      color: white;
+    }
+    .opciones img {
+      width: 100px;
+      cursor: pointer;
+      margin: 10px;
+      border: 3px solid transparent;
+      border-radius: 10px;
+    }
+    .opciones img.selected {
+      border-color: #ff9800;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #4caf50;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Pantalla de inicio -->
+  <div id="inicio" class="active">
+    <h1>🏁 Carrera del Reciclaje ♻️</h1>
+      <h4>Docente: Andrew Torres Ramírez</h4>
+    <p>Escribe tu nombre y elige tu avatar:</p>
+    <input type="text" id="nombre" placeholder="Tu nombre"><br><br>
+    <div class="opciones">
+      <img src="https://cdn-icons-png.flaticon.com/512/616/616408.png" data-avatar="perro" alt="Perrito">
+      <img src="https://cdn-icons-png.flaticon.com/512/616/616430.png" data-avatar="gato" alt="Gatito">
+    </div>
+    <button id="iniciar">Iniciar Carrera</button>
+  </div>
+
+  <!-- Juego -->
+  <div id="juego">
+    <div id="tiempo">⏰ Tiempo: 60</div>
+    <div id="puntos">⭐ Puntos: 0</div>
+    <div id="pista">
+      <div id="jugador" class="avatar"></div>
+    </div>
+  </div>
+
+  <!-- Final -->
+  <div id="final">
+    <h2>📊 Resultados</h2>
+    <h3 id="saludoFinal"></h3>
+    <table id="tablaResultados">
+      <thead>
+        <tr><th>Objeto</th><th>Tipo</th><th>Puntos</th></tr>
+      </thead>
+      <tbody id="tabla-body"></tbody>
+    </table>
+    <h3 id="totalFinal"></h3>
+    <button onclick="location.reload()">🔄 Volver a jugar</button>
+  </div>
+
+  <!-- Música y sonidos -->
+  <audio id="musicaFondo" src="https://www.bensound.com/bensound-music/bensound-funkyelement.mp3" loop></audio>
+  <audio id="sonidoReciclable" src="https://cdn.pixabay.com/audio/2022/03/15/audio_c9eac7d7b8.mp3"></audio>
+  <audio id="sonidoBasura" src="https://cdn.pixabay.com/audio/2022/03/15/audio_77a8b7efb3.mp3"></audio>
+
+  <script>
+    const inicio = document.getElementById("inicio");
+    const juego = document.getElementById("juego");
+    const final = document.getElementById("final");
+    const jugador = document.getElementById("jugador");
+    const pista = document.getElementById("pista");
+    const tiempoTexto = document.getElementById("tiempo");
+    const puntosTexto = document.getElementById("puntos");
+    const tablaBody = document.getElementById("tabla-body");
+    const saludoFinal = document.getElementById("saludoFinal");
+    const totalFinal = document.getElementById("totalFinal");
+
+    const musicaFondo = document.getElementById("musicaFondo");
+    const sonidoReciclable = document.getElementById("sonidoReciclable");
+    const sonidoBasura = document.getElementById("sonidoBasura");
+
+    let nombreJugador = "";
+    let avatarElegido = "";
+    let puntos = 0;
+    let tiempoRestante = 60;
+    let listaResultados = [];
+    let juegoActivo = false;
+
+    const reciclables = [
+      {nombre: "Botella", url: "https://images.vexels.com/media/users/3/259089/isolated/preview/fa80c898e7295243416b975650c23990-botella-semi-plana-de-agua.png"},
+      {nombre: "Papel", url: "https://images.vexels.com/media/users/3/151162/isolated/preview/0869c4066bc3ab02989e254304153611-icono-de-doodle-de-hoja-de-papel.png"},
+      {nombre: "Caja", url: "https://static.vecteezy.com/system/resources/previews/009/381/070/non_2x/storage-box-clipart-design-illustration-free-png.png"}
+    ];
+    const basura = [
+      {nombre: "Foco", url: "https://images.vexels.com/media/users/3/146895/isolated/preview/5e9d3222fa9269213c6747474cba1209-diseno-de-bombilla.png"},
+      {nombre: "Plato roto", url: "https://cdn-icons-png.flaticon.com/512/5386/5386128.png"}
+    ];
+
+    // elegir avatar
+    document.querySelectorAll(".opciones img").forEach(img => {
+      img.addEventListener("click", () => {
+        document.querySelectorAll(".opciones img").forEach(i => i.classList.remove("selected"));
+        img.classList.add("selected");
+        avatarElegido = img.src;
+      });
+    });
+
+    // iniciar juego
+    document.getElementById("iniciar").addEventListener("click", () => {
+      nombreJugador = document.getElementById("nombre").value;
+      if (!nombreJugador || !avatarElegido) {
+        alert("Escribe tu nombre y elige un avatar");
+        return;
+      }
+      inicio.classList.remove("active");
+      juego.classList.add("active");
+      jugador.style.backgroundImage = `url('${avatarElegido}')`;
+      juegoActivo = true;
+      musicaFondo.play();
+      setInterval(crearObjeto, 1200);
+      setInterval(actualizarTiempo, 1000);
+    });
+
+    let posX = pista.clientWidth / 2;
+    document.addEventListener("keydown", (e) => {
+      if (!juegoActivo) return;
+      if (e.key === "ArrowLeft") posX -= 40;
+      if (e.key === "ArrowRight") posX += 40;
+      if (posX < 0) posX = 0;
+      if (posX > pista.clientWidth - 80) posX = pista.clientWidth - 80;
+      jugador.style.left = posX + "px";
+    });
+
+    function crearObjeto() {
+      if (!juegoActivo) return;
+      const obj = document.createElement("div");
+      obj.classList.add("objeto");
+      const esReciclable = Math.random() > 0.4;
+      const item = esReciclable ? 
+        reciclables[Math.floor(Math.random()*reciclables.length)] :
+        basura[Math.floor(Math.random()*basura.length)];
+      obj.dataset.reciclable = esReciclable;
+      obj.dataset.nombre = item.nombre;
+      obj.style.left = Math.random() * (pista.clientWidth - 50) + "px";
+      obj.style.backgroundImage = `url('${item.url}')`;
+      pista.appendChild(obj);
+
+      let posY = 0;
+      const intervalo = setInterval(() => {
+        if (!juegoActivo) {
+          obj.remove();
+          clearInterval(intervalo);
+          return;
+        }
+        posY += 5;
+        obj.style.top = posY + "px";
+
+        const jugadorRect = jugador.getBoundingClientRect();
+        const objRect = obj.getBoundingClientRect();
+
+        if (
+          objRect.bottom > jugadorRect.top &&
+          objRect.left < jugadorRect.right &&
+          objRect.right > jugadorRect.left
+        ) {
+          let pts = esReciclable ? 10 : -5;
+          puntos += pts;
+          puntosTexto.textContent = "⭐ Puntos: " + puntos;
+          listaResultados.push({nombre: item.nombre, tipo: esReciclable ? "Reciclable" : "Basura", puntos: pts});
+
+          if (esReciclable) {
+            sonidoReciclable.play();
+          } else {
+            sonidoBasura.play();
+          }
+
+          obj.remove();
+          clearInterval(intervalo);
+        }
+
+        if (posY > pista.clientHeight) {
+          obj.remove();
+          clearInterval(intervalo);
+        }
+      }, 50);
+    }
+
+    function actualizarTiempo() {
+      if (!juegoActivo) return;
+      tiempoTexto.textContent = "⏰ Tiempo: " + tiempoRestante;
+      if (tiempoRestante <= 0) {
+        finalizarJuego();
+      }
+      tiempoRestante--;
+    }
+
+    function finalizarJuego() {
+      juegoActivo = false;
+      musicaFondo.pause();
+      juego.classList.remove("active");
+      final.classList.add("active");
+      saludoFinal.textContent = "¡Bien hecho, " + nombreJugador + "!";
+      tablaBody.innerHTML = "";
+      listaResultados.forEach(r => {
+        const fila = document.createElement("tr");
+        fila.innerHTML = `<td>${r.nombre}</td><td>${r.tipo}</td><td>${r.puntos}</td>`;
+        tablaBody.appendChild(fila);
+      });
+      totalFinal.textContent = "TOTAL: " + puntos + " puntos";
+    }
+  </script>
+</body>
+</html>
+
+
